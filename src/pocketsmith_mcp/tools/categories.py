@@ -11,11 +11,11 @@ from pocketsmith_mcp.logger import get_logger
 logger = get_logger("tools.categories")
 
 
-def register_category_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
+def register_category_tools(mcp: FastMCP, client: PocketSmithClient, user_id: int) -> None:
     """Register category-related MCP tools."""
 
     @mcp.tool()
-    async def list_categories(user_id: int) -> str:
+    async def list_categories() -> str:
         """
         List all categories for a user.
 
@@ -57,7 +57,6 @@ def register_category_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
 
     @mcp.tool()
     async def create_category(
-        user_id: int,
         title: str,
         colour: str | None = None,
         parent_id: int | None = None,

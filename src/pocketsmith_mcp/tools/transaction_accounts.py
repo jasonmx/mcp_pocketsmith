@@ -11,11 +11,11 @@ from pocketsmith_mcp.logger import get_logger
 logger = get_logger("tools.transaction_accounts")
 
 
-def register_transaction_account_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
+def register_transaction_account_tools(mcp: FastMCP, client: PocketSmithClient, user_id: int) -> None:
     """Register transaction account-related MCP tools."""
 
     @mcp.tool()
-    async def list_transaction_accounts(user_id: int) -> str:
+    async def list_transaction_accounts() -> str:
         """
         List all transaction accounts for a user.
 

@@ -1,5 +1,6 @@
 """FastMCP server creation and configuration for PocketSmith."""
 
+import asyncio
 
 from mcp.server.fastmcp import FastMCP
 
@@ -11,9 +12,33 @@ from pocketsmith_mcp.tools import register_all_tools
 logger = get_logger("server")
 
 
+async def _resolve_user_id(client: PocketSmithClient) -> int:
+    """
+    Fetch the authenticated user's ID from /me.
+
+    Raises:
+        ValueError: If the user ID cannot be resolved.
+    """
+    try:
+        me = await client.get("/me")
+        if not isinstance(me, dict) or "id" not in me:
+            raise ValueError("Unexpected response from /me endpoint")
+        user_id = int(me["id"])
+        logger.info(f"Resolved user_id={user_id} (login={me.get('login', 'unknown')})")
+        return user_id
+    except Exception as e:
+        raise ValueError(
+            f"Failed to resolve user ID from API key. "
+            f"Check that POCKETSMITH_API_KEY is valid. Error: {e}"
+        )
+
+
 def create_server(api_key: str | None = None) -> FastMCP:
     """
     Create and configure the PocketSmith MCP server.
+
+    The user ID is automatically resolved from the API key on startup,
+    so no tool calls require a user_id parameter.
 
     Args:
         api_key: Optional API key override. If not provided,
@@ -23,12 +48,11 @@ def create_server(api_key: str | None = None) -> FastMCP:
         Configured FastMCP server instance with all tools registered.
 
     Raises:
-        ValueError: If no API key is provided or found in environment.
+        ValueError: If no API key is provided or found in environment,
+                    or if the user ID cannot be resolved.
     """
-    # Load configuration
     config = get_config()
 
-    # Use provided API key or fall back to config
     key = api_key or config.api_key
     if not key:
         raise ValueError(
@@ -38,10 +62,8 @@ def create_server(api_key: str | None = None) -> FastMCP:
 
     logger.info("Creating PocketSmith MCP server")
 
-    # Create FastMCP server
     mcp = FastMCP("pocketsmith-mcp")
 
-    # Initialize API client with configuration
     client = PocketSmithClient(
         api_key=key,
         timeout=config.api_timeout,
@@ -49,8 +71,19 @@ def create_server(api_key: str | None = None) -> FastMCP:
         rate_limit_per_minute=config.rate_limit_per_minute,
     )
 
-    # Register all tools
-    register_all_tools(mcp, client)
+    # Resolve user_id synchronously at startup so all tools can use it
+    # without requiring it as a parameter.
+    try:
+        user_id = asyncio.get_event_loop().run_until_complete(_resolve_user_id(client))
+    except RuntimeError:
+        # If there's already a running event loop (e.g. in tests), create a new one
+        loop = asyncio.new_event_loop()
+        try:
+            user_id = loop.run_until_complete(_resolve_user_id(client))
+        finally:
+            loop.close()
+
+    register_all_tools(mcp, client, user_id)
 
     logger.info("PocketSmith MCP server created successfully")
 

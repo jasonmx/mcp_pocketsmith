@@ -10,11 +10,11 @@ from pocketsmith_mcp.logger import get_logger
 logger = get_logger("tools.labels")
 
 
-def register_label_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
+def register_label_tools(mcp: FastMCP, client: PocketSmithClient, user_id: int) -> None:
     """Register label and saved search related MCP tools."""
 
     @mcp.tool()
-    async def list_labels(user_id: int) -> str:
+    async def list_labels() -> str:
         """
         List all labels for a user.
 
@@ -35,7 +35,7 @@ def register_label_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
             raise ValueError(f"Failed to list labels: {e}")
 
     @mcp.tool()
-    async def list_saved_searches(user_id: int) -> str:
+    async def list_saved_searches() -> str:
         """
         List all saved transaction searches for a user.
 

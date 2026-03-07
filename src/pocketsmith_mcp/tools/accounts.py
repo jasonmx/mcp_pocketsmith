@@ -11,19 +11,16 @@ from pocketsmith_mcp.logger import get_logger
 logger = get_logger("tools.accounts")
 
 
-def register_account_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
+def register_account_tools(mcp: FastMCP, client: PocketSmithClient, user_id: int) -> None:
     """Register account-related MCP tools."""
 
     @mcp.tool()
-    async def list_accounts(user_id: int) -> str:
+    async def list_accounts() -> str:
         """
-        List all accounts for a user.
+        List all accounts.
 
         Returns all financial accounts including bank accounts, credit cards,
         loans, investments, and other asset/liability accounts.
-
-        Args:
-            user_id: The PocketSmith user ID
 
         Returns:
             JSON array of accounts with their balances and settings
@@ -68,7 +65,7 @@ def register_account_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
         Args:
             account_id: The account ID
             title: Account title/name
-            currency_code: Currency code (e.g., "USD", "NZD")
+            currency_code: Currency code (e.g., "USD", "GBP")
             type: Account type (bank, credits, cash, loans, mortgage, stocks,
                   vehicle, property, insurance, other_asset, other_liability)
             is_net_worth: Whether to include in net worth calculations

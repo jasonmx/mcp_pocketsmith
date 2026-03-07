@@ -11,7 +11,7 @@ from pocketsmith_mcp.logger import get_logger
 logger = get_logger("tools.users")
 
 
-def register_user_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
+def register_user_tools(mcp: FastMCP, client: PocketSmithClient, user_id: int) -> None:
     """Register user-related MCP tools."""
 
     @mcp.tool()
@@ -33,7 +33,7 @@ def register_user_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
             raise ValueError(f"Failed to get current user: {e}")
 
     @mcp.tool()
-    async def get_user(user_id: int) -> str:
+    async def get_user() -> str:
         """
         Get a user's details by ID.
 
@@ -53,7 +53,6 @@ def register_user_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
 
     @mcp.tool()
     async def update_user(
-        user_id: int,
         name: str | None = None,
         email: str | None = None,
         time_zone: str | None = None,

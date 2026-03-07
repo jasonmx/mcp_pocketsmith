@@ -11,12 +11,11 @@ from pocketsmith_mcp.logger import get_logger
 logger = get_logger("tools.events")
 
 
-def register_event_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
+def register_event_tools(mcp: FastMCP, client: PocketSmithClient, user_id: int) -> None:
     """Register event-related MCP tools."""
 
     @mcp.tool()
     async def list_events(
-        user_id: int,
         start_date: str | None = None,
         end_date: str | None = None,
     ) -> str:

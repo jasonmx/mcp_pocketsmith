@@ -21,18 +21,26 @@
   <a href="#features">Features</a> &bull;
   <a href="#quick-start">Quick Start</a> &bull;
   <a href="#available-tools">Tools</a> &bull;
+  <a href="#example-prompts">Examples</a> &bull;
   <a href="#testing">Testing</a> &bull;
   <a href="#development">Development</a>
 </p>
 
 ---
 
+> **This is a fork of [ajanderson1/mcp_pocketsmith](https://github.com/ajanderson1/mcp_pocketsmith) with two additions:**
+> - **No `user_id` required** — resolved automatically from your API key at startup; no need to pass it to any tool
+> - **`bulk_update_categories`** — update category, note, is_transfer, and needs_review on up to 100 transactions at once, with dry-run support
+
+---
+
 ## Features
 
-- **43 MCP Tools** - Complete coverage of PocketSmith API v2 endpoints
+- **44 MCP Tools** - Complete coverage of PocketSmith API v2 endpoints
 - **Production Ready** - Rate limiting, retry with exponential backoff, circuit breaker
 - **Universal Compatibility** - Works with Claude Desktop, Cursor, and any MCP-compatible client
 - **Type Safe** - Pydantic models for all API entities
+- **Auto-resolved User ID** - Your user ID is fetched at startup; no tool requires you to supply it
 
 ---
 
@@ -46,6 +54,9 @@ uvx pocketsmith-mcp
 
 # Or install with pip
 pip install pocketsmith-mcp
+
+# Or install dependencies manually
+pip install mcp httpx pydantic python-dotenv
 ```
 
 ### Getting Your API Key
@@ -85,6 +96,8 @@ Add to your Claude Desktop config:
 **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
 **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
 
+### Using uvx (recommended)
+
 ```json
 {
   "mcpServers": {
@@ -98,6 +111,40 @@ Add to your Claude Desktop config:
   }
 }
 ```
+
+### Using uv run
+
+```json
+{
+  "mcpServers": {
+    "pocketsmith": {
+      "command": "uv",
+      "args": ["run", "pocketsmith-mcp"],
+      "env": {
+        "POCKETSMITH_API_KEY": "your_api_key_here"
+      }
+    }
+  }
+}
+```
+
+### Using Python directly
+
+```json
+{
+  "mcpServers": {
+    "pocketsmith": {
+      "command": "python",
+      "args": ["-m", "pocketsmith_mcp"],
+      "env": {
+        "POCKETSMITH_API_KEY": "your_api_key_here"
+      }
+    }
+  }
+}
+```
+
+The server resolves your user ID automatically on startup — no need to pass it to any tool.
 
 ---
 
@@ -119,9 +166,9 @@ Add to your Claude Desktop config:
 
 | Tool | Description |
 |------|-------------|
-| `list_accounts` | List all accounts |
+| `list_accounts` | List all accounts with balances |
 | `get_account` | Get account details |
-| `update_account` | Update account |
+| `update_account` | Rename, change currency, toggle net worth |
 | `delete_account` | Delete account |
 
 </details>
@@ -142,11 +189,20 @@ Add to your Claude Desktop config:
 
 | Tool | Description |
 |------|-------------|
-| `list_transactions` | List transactions with filters |
+| `list_transactions` | List transactions with filters (date range, category, search, needs_review, uncategorised, type) |
 | `get_transaction` | Get transaction details |
 | `create_transaction` | Create new transaction |
-| `update_transaction` | Update transaction |
+| `update_transaction` | Update transaction (includes `is_transfer` to fix miscategorised transfers) |
 | `delete_transaction` | Delete transaction |
+
+</details>
+
+<details>
+<summary><strong>Bulk Categorisation ✨</strong></summary>
+
+| Tool | Description |
+|------|-------------|
+| `bulk_update_categories` | Update category, note, is_transfer, and needs_review on up to 100 transactions at once; supports `dry_run` |
 
 </details>
 
@@ -160,17 +216,18 @@ Add to your Claude Desktop config:
 | `create_category` | Create new category |
 | `update_category` | Update category |
 | `delete_category` | Delete category |
+| `create_category_rule` | Auto-categorise future (and optionally existing) transactions |
 
 </details>
 
 <details>
-<summary><strong>Budgeting</strong></summary>
+<summary><strong>Budgeting & Analysis</strong></summary>
 
 | Tool | Description |
 |------|-------------|
-| `get_budget` | Get budget data |
-| `get_budget_summary` | Get budget summary |
-| `get_trend_analysis` | Get spending trends |
+| `get_budget` | Get current budget configuration |
+| `get_budget_summary` | Get actual vs forecast by category |
+| `get_trend_analysis` | Period-by-period spend breakdown; great for "analyse my monthly spend" |
 | `clear_forecast_cache` | Clear forecast cache |
 
 </details>
@@ -206,8 +263,8 @@ Add to your Claude Desktop config:
 
 | Tool | Description |
 |------|-------------|
-| `list_attachments` | List attachments |
-| `get_attachment` | Get attachment details |
+| `list_user_attachments` | List attachments |
+| `get_transaction_attachments` | Get attachments for a transaction |
 | `create_attachment` | Upload attachment |
 | `update_attachment` | Update attachment |
 | `delete_attachment` | Delete attachment |
@@ -229,10 +286,31 @@ Add to your Claude Desktop config:
 
 | Tool | Description |
 |------|-------------|
+| `get_exchange_rate` | Get exchange rate between currencies |
 | `list_currencies` | List supported currencies |
 | `list_time_zones` | List supported time zones |
 
 </details>
+
+---
+
+## Example Prompts
+
+**Categorisation cleanup:**
+> "List my uncategorised transactions from the last 3 months and suggest categories for each. Then bulk update them."
+
+**Fix transfers:**
+> "Find all transactions between my current account and savings account that aren't marked as transfers, and fix them using bulk_update_categories."
+
+**Create a rule:**
+> "Create a category rule so that all future transactions with 'Spotify' in the payee are automatically categorised as Entertainment."
+
+**Spend analysis:**
+> "Run a trend analysis on my spending for the last 12 months, grouped by month. Which categories have been growing? What are my top recurring expenses?"
+
+> "Based on my transaction history, identify all my recurring monthly and annual subscriptions and estimate my total annual subscription spend."
+
+> "How could I reduce my annual burn rate by 20%? Use my actual spend data."
 
 ---
 
@@ -288,8 +366,8 @@ open htmlcov/index.html
 
 ```bash
 # Clone the repository
-git clone https://github.com/ajanderson1/mcp_pocketsmith.git
-cd pocketsmith-mcp
+git clone https://github.com/jasonmx/mcp_pocketsmith.git
+cd mcp-pocketsmith
 
 # Install dependencies (including dev)
 uv sync --dev

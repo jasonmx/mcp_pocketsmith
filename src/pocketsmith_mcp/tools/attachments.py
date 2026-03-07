@@ -10,12 +10,11 @@ from pocketsmith_mcp.logger import get_logger
 logger = get_logger("tools.attachments")
 
 
-def register_attachment_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
+def register_attachment_tools(mcp: FastMCP, client: PocketSmithClient, user_id: int) -> None:
     """Register attachment-related MCP tools."""
 
     @mcp.tool()
     async def list_attachments(
-        user_id: int,
         unassigned: bool = False,
     ) -> str:
         """
@@ -63,7 +62,6 @@ def register_attachment_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
 
     @mcp.tool()
     async def create_attachment(
-        user_id: int,
         title: str,
         file_name: str,
         file_data: str,

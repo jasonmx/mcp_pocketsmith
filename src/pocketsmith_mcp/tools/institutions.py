@@ -10,11 +10,11 @@ from pocketsmith_mcp.logger import get_logger
 logger = get_logger("tools.institutions")
 
 
-def register_institution_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
+def register_institution_tools(mcp: FastMCP, client: PocketSmithClient, user_id: int) -> None:
     """Register institution-related MCP tools."""
 
     @mcp.tool()
-    async def list_institutions(user_id: int) -> str:
+    async def list_institutions() -> str:
         """
         List all financial institutions for a user.
 
@@ -55,7 +55,6 @@ def register_institution_tools(mcp: FastMCP, client: PocketSmithClient) -> None:
 
     @mcp.tool()
     async def create_institution(
-        user_id: int,
         title: str,
         currency_code: str,
     ) -> str:
